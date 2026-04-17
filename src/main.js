@@ -16,9 +16,23 @@ class PhysicsSimulator {
         this.frameCount = 0;
         this.lastTime = performance.now();
         
+        this.selectedGeometry = 'sphere';
+        this.templates = JSON.parse(localStorage.getItem('physicsTemplates') || '[]');
+        this.previewObject = null;
+        
+        this.isRecording = false;
+        this.recordedFrames = [];
+        this.isPlaying = false;
+        this.playbackSpeed = 1;
+        this.playbackFrame = 0;
+        this.playbackStartTime = 0;
+        this.keyframes = [];
+        this.originalSceneState = null;
+        
         this.init();
         this.createScene();
         this.setupEventListeners();
+        this.initUI();
         this.animate();
     }
     
@@ -57,6 +71,11 @@ class PhysicsSimulator {
         window.addEventListener('resize', () => this.onWindowResize());
     }
     
+    initUI() {
+        this.renderTemplateList();
+        this.updateValueDisplays();
+    }
+    
     createScene() {
         this.clearObjects();
         this.collisionCount = 0;
@@ -78,46 +97,15 @@ class PhysicsSimulator {
         for (let i = 0; i < this.objectCount; i++) {
             const type = Math.random() > 0.5 ? 'sphere' : 'box';
             const size = Math.random() * 1.5 + 0.5;
-            
-            const geometry = type === 'sphere' 
-                ? new THREE.SphereGeometry(size, 16, 16)
-                : new THREE.BoxGeometry(size * 1.5, size * 1.5, size * 1.5);
-            
-            const color = new THREE.Color().setHSL(Math.random(), 0.7, 0.5);
-            const material = new THREE.MeshPhongMaterial({
-                color: color,
-                emissive: color,
-                emissiveIntensity: 0.2
-            });
-            
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.set(
-                (Math.random() - 0.5) * 20,
-                Math.random() * 20 + 10,
-                (Math.random() - 0.5) * 20
-            );
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            
-            const physics = {
-                velocity: new THREE.Vector3(
-                    (Math.random() - 0.5) * 2,
-                    0,
-                    (Math.random() - 0.5) * 2
-                ),
-                angularVelocity: new THREE.Vector3(
-                    Math.random() * 0.1,
-                    Math.random() * 0.1,
-                    Math.random() * 0.1
-                ),
-                mass: size * size * size,
-                radius: type === 'sphere' ? size : size * 1.5 * 0.866,
-                type: type
-            };
-            
-            mesh.userData = physics;
-            this.objects.push(mesh);
-            this.scene.add(mesh);
+            this.createPhysicalObject(type, size, {
+                x: (Math.random() - 0.5) * 20,
+                y: Math.random() * 20 + 10,
+                z: (Math.random() - 0.5) * 20
+            }, {
+                x: (Math.random() - 0.5) * 2,
+                y: 0,
+                z: (Math.random() - 0.5) * 2
+            }, new THREE.Color().setHSL(Math.random(), 0.7, 0.5));
         }
     }
     
@@ -126,40 +114,19 @@ class PhysicsSimulator {
         
         for (let i = 0; i < this.objectCount; i++) {
             const size = Math.random() * 1 + 0.5;
-            const geometry = new THREE.SphereGeometry(size, 16, 16);
-            const color = new THREE.Color().setHSL(Math.random(), 0.7, 0.5);
-            const material = new THREE.MeshPhongMaterial({
-                color: color,
-                emissive: color,
-                emissiveIntensity: 0.2
-            });
-            
-            const mesh = new THREE.Mesh(geometry, material);
             const angle = (i / this.objectCount) * Math.PI * 2;
             const radius = 8 + Math.random() * 5;
-            
-            mesh.position.set(
-                Math.cos(angle) * radius,
-                size + 1,
-                Math.sin(angle) * radius
-            );
-            mesh.castShadow = true;
-            
             const speed = 5 + Math.random() * 5;
-            mesh.userData = {
-                velocity: new THREE.Vector3(
-                    -Math.sin(angle) * speed,
-                    0,
-                    Math.cos(angle) * speed
-                ),
-                angularVelocity: new THREE.Vector3(0, 0, 0),
-                mass: size * size * size,
-                radius: size,
-                type: 'sphere'
-            };
             
-            this.objects.push(mesh);
-            this.scene.add(mesh);
+            this.createPhysicalObject('sphere', size, {
+                x: Math.cos(angle) * radius,
+                y: size + 1,
+                z: Math.sin(angle) * radius
+            }, {
+                x: -Math.sin(angle) * speed,
+                y: 0,
+                z: Math.cos(angle) * speed
+            }, new THREE.Color().setHSL(Math.random(), 0.7, 0.5));
         }
     }
     
@@ -170,34 +137,19 @@ class PhysicsSimulator {
         const spacing = 1.5;
         
         for (let i = 0; i < count; i++) {
-            const geometry = new THREE.BoxGeometry(0.3, 2, 1);
-            const color = new THREE.Color().setHSL(i / count, 0.7, 0.5);
-            const material = new THREE.MeshPhongMaterial({
-                color: color,
-                emissive: color,
-                emissiveIntensity: 0.2
-            });
+            const obj = this.createPhysicalObject('box', 1, {
+                x: i * spacing - count * spacing / 2,
+                y: 1,
+                z: 0
+            }, { x: 0, y: 0, z: 0 }, new THREE.Color().setHSL(i / count, 0.7, 0.5), false, { x: 0.3, y: 2, z: 1 });
             
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.set(i * spacing - count * spacing / 2, 1, 0);
-            mesh.castShadow = true;
-            
-            mesh.userData = {
-                velocity: new THREE.Vector3(0, 0, 0),
-                angularVelocity: new THREE.Vector3(0, 0, 0),
-                mass: 1,
-                radius: 1,
-                type: 'domino',
-                fallen: false
-            };
+            obj.userData.type = 'domino';
+            obj.userData.fallen = false;
             
             if (i === 0) {
-                mesh.rotation.z = 0.3;
-                mesh.userData.angularVelocity.z = 0.02;
+                obj.rotation.z = 0.3;
+                obj.userData.angularVelocity.z = 0.02;
             }
-            
-            this.objects.push(mesh);
-            this.scene.add(mesh);
         }
     }
     
@@ -208,39 +160,84 @@ class PhysicsSimulator {
         const spacing = 1.2;
         
         for (let i = 0; i < count; i++) {
-            const geometry = new THREE.SphereGeometry(0.5, 16, 16);
-            const color = new THREE.Color().setHSL(i / count, 0.7, 0.5);
-            const material = new THREE.MeshPhongMaterial({
-                color: color,
-                emissive: color,
-                emissiveIntensity: 0.2
-            });
-            
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.position.set(i * spacing - count * spacing / 2, -8, 0);
-            mesh.castShadow = true;
+            const obj = this.createPhysicalObject('sphere', 0.5, {
+                x: 0,
+                y: -13,
+                z: 0
+            }, { x: 0, y: 0, z: 0 }, new THREE.Color().setHSL(i / count, 0.7, 0.5));
             
             const pivot = new THREE.Object3D();
             pivot.position.set(i * spacing - count * spacing / 2, 5, 0);
-            pivot.add(mesh);
+            pivot.add(obj);
             
             if (i === 0) {
                 pivot.rotation.z = Math.PI / 4;
             }
             
-            mesh.userData = {
-                velocity: new THREE.Vector3(0, 0, 0),
-                angularVelocity: new THREE.Vector3(0, 0, 0),
-                mass: 1,
-                radius: 0.5,
-                type: 'pendulum',
-                pivot: pivot,
-                length: 13
-            };
+            obj.userData.type = 'pendulum';
+            obj.userData.pivot = pivot;
+            obj.userData.length = 13;
             
-            this.objects.push(mesh);
             this.scene.add(pivot);
         }
+    }
+    
+    createPhysicalObject(type, size, position, velocity, color, addToScene = true, customSize = null) {
+        let geometry;
+        const sx = customSize ? customSize.x : size;
+        const sy = customSize ? customSize.y : size;
+        const sz = customSize ? customSize.z : size;
+        
+        switch (type) {
+            case 'sphere':
+                geometry = new THREE.SphereGeometry(size, 16, 16);
+                break;
+            case 'box':
+                geometry = new THREE.BoxGeometry(sx, sy, sz);
+                break;
+            case 'cylinder':
+                geometry = new THREE.CylinderGeometry(size * 0.5, size * 0.5, size, 16);
+                break;
+            case 'cone':
+                geometry = new THREE.ConeGeometry(size * 0.5, size, 16);
+                break;
+            default:
+                geometry = new THREE.SphereGeometry(size, 16, 16);
+        }
+        
+        const material = new THREE.MeshPhongMaterial({
+            color: color,
+            emissive: color,
+            emissiveIntensity: 0.2
+        });
+        
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(position.x, position.y, position.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        
+        const mass = parseFloat(document.getElementById('mass')?.value || 1);
+        const radius = Math.max(sx, sy, sz) * 0.866;
+        
+        mesh.userData = {
+            velocity: new THREE.Vector3(velocity.x, velocity.y, velocity.z),
+            angularVelocity: new THREE.Vector3(
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1,
+                (Math.random() - 0.5) * 0.1
+            ),
+            mass: mass * size * size * size,
+            radius: radius,
+            type: type,
+            geometryType: type
+        };
+        
+        if (addToScene) {
+            this.objects.push(mesh);
+            this.scene.add(mesh);
+        }
+        
+        return mesh;
     }
     
     createGround() {
@@ -257,7 +254,7 @@ class PhysicsSimulator {
     }
     
     updatePhysics(deltaTime) {
-        if (this.isPaused) return;
+        if (this.isPaused || this.isPlaying) return;
         
         const dt = Math.min(deltaTime, 0.02);
         
@@ -302,6 +299,10 @@ class PhysicsSimulator {
         
         this.checkCollisions();
         this.updateInfo();
+        
+        if (this.isRecording) {
+            this.recordFrame();
+        }
     }
     
     updatePendulum(obj, dt) {
@@ -385,49 +386,355 @@ class PhysicsSimulator {
             this.ground.geometry.dispose();
             this.ground.material.dispose();
         }
+        
+        this.removePreview();
     }
     
-    addObject() {
-        const type = Math.random() > 0.5 ? 'sphere' : 'box';
-        const size = Math.random() * 1.5 + 0.5;
+    previewCustomObject() {
+        this.removePreview();
         
-        const geometry = type === 'sphere' 
-            ? new THREE.SphereGeometry(size, 16, 16)
-            : new THREE.BoxGeometry(size * 1.5, size * 1.5, size * 1.5);
+        const type = this.selectedGeometry;
+        const sizeX = parseFloat(document.getElementById('sizeX').value);
+        const sizeY = parseFloat(document.getElementById('sizeY').value);
+        const sizeZ = parseFloat(document.getElementById('sizeZ').value);
+        const color = new THREE.Color(document.getElementById('objectColor').value);
         
-        const color = new THREE.Color().setHSL(Math.random(), 0.7, 0.5);
-        const material = new THREE.MeshPhongMaterial({
-            color: color,
-            emissive: color,
-            emissiveIntensity: 0.2
-        });
+        this.previewObject = this.createPhysicalObject(type, 1, { x: 0, y: 10, z: 0 }, { x: 0, y: 0, z: 0 }, color, false, { x: sizeX, y: sizeY, z: sizeZ });
+        this.scene.add(this.previewObject);
+    }
+    
+    removePreview() {
+        if (this.previewObject) {
+            this.scene.remove(this.previewObject);
+            this.previewObject.geometry.dispose();
+            this.previewObject.material.dispose();
+            this.previewObject = null;
+        }
+    }
+    
+    spawnCustomObject() {
+        this.removePreview();
         
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(
-            (Math.random() - 0.5) * 10,
-            20,
-            (Math.random() - 0.5) * 10
-        );
-        mesh.castShadow = true;
+        const type = this.selectedGeometry;
+        const sizeX = parseFloat(document.getElementById('sizeX').value);
+        const sizeY = parseFloat(document.getElementById('sizeY').value);
+        const sizeZ = parseFloat(document.getElementById('sizeZ').value);
+        const velX = parseFloat(document.getElementById('velX').value);
+        const velY = parseFloat(document.getElementById('velY').value);
+        const velZ = parseFloat(document.getElementById('velZ').value);
+        const color = new THREE.Color(document.getElementById('objectColor').value);
         
-        mesh.userData = {
-            velocity: new THREE.Vector3(0, 0, 0),
-            angularVelocity: new THREE.Vector3(
-                Math.random() * 0.1,
-                Math.random() * 0.1,
-                Math.random() * 0.1
-            ),
-            mass: size * size * size,
-            radius: type === 'sphere' ? size : size * 1.5 * 0.866,
-            type: type
-        };
-        
-        this.objects.push(mesh);
-        this.scene.add(mesh);
+        const obj = this.createPhysicalObject(type, 1, { x: 0, y: 15, z: 0 }, { x: velX, y: velY, z: velZ }, color, true, { x: sizeX, y: sizeY, z: sizeZ });
         this.updateInfo();
     }
     
+    saveTemplate() {
+        const name = document.getElementById('templateName').value.trim() || '未命名模板';
+        
+        const template = {
+            id: Date.now(),
+            name: name,
+            geometry: this.selectedGeometry,
+            sizeX: parseFloat(document.getElementById('sizeX').value),
+            sizeY: parseFloat(document.getElementById('sizeY').value),
+            sizeZ: parseFloat(document.getElementById('sizeZ').value),
+            mass: parseFloat(document.getElementById('mass').value),
+            color: document.getElementById('objectColor').value,
+            velX: parseFloat(document.getElementById('velX').value),
+            velY: parseFloat(document.getElementById('velY').value),
+            velZ: parseFloat(document.getElementById('velZ').value)
+        };
+        
+        this.templates.push(template);
+        localStorage.setItem('physicsTemplates', JSON.stringify(this.templates));
+        this.renderTemplateList();
+    }
+    
+    loadTemplate(id) {
+        const template = this.templates.find(t => t.id === id);
+        if (!template) return;
+        
+        document.getElementById('templateName').value = template.name;
+        document.getElementById('sizeX').value = template.sizeX;
+        document.getElementById('sizeY').value = template.sizeY;
+        document.getElementById('sizeZ').value = template.sizeZ;
+        document.getElementById('mass').value = template.mass;
+        document.getElementById('objectColor').value = template.color;
+        document.getElementById('velX').value = template.velX;
+        document.getElementById('velY').value = template.velY;
+        document.getElementById('velZ').value = template.velZ;
+        
+        this.selectedGeometry = template.geometry;
+        document.querySelectorAll('.geo-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.geo === template.geometry);
+        });
+        
+        this.updateValueDisplays();
+    }
+    
+    spawnTemplate(id) {
+        const template = this.templates.find(t => t.id === id);
+        if (!template) return;
+        
+        const obj = this.createPhysicalObject(
+            template.geometry,
+            1,
+            { x: (Math.random() - 0.5) * 10, y: 15, z: (Math.random() - 0.5) * 10 },
+            { x: template.velX, y: template.velY, z: template.velZ },
+            new THREE.Color(template.color),
+            true,
+            { x: template.sizeX, y: template.sizeY, z: template.sizeZ }
+        );
+        obj.userData.mass = template.mass;
+        this.updateInfo();
+    }
+    
+    deleteTemplate(id) {
+        this.templates = this.templates.filter(t => t.id !== id);
+        localStorage.setItem('physicsTemplates', JSON.stringify(this.templates));
+        this.renderTemplateList();
+    }
+    
+    renderTemplateList() {
+        const container = document.getElementById('templateList');
+        container.innerHTML = '';
+        
+        if (this.templates.length === 0) {
+            container.innerHTML = '<div style="padding: 10px; text-align: center; color: #666; font-size: 12px;">暂无保存的模板</div>';
+            return;
+        }
+        
+        this.templates.forEach(template => {
+            const item = document.createElement('div');
+            item.className = 'template-item';
+            item.innerHTML = `
+                <span>${template.name}</span>
+                <div>
+                    <button class="spawn" data-id="${template.id}">生成</button>
+                    <button class="load" data-id="${template.id}">加载</button>
+                    <button class="delete" data-id="${template.id}">删除</button>
+                </div>
+            `;
+            container.appendChild(item);
+        });
+    }
+    
+    startRecording() {
+        this.isRecording = true;
+        this.recordedFrames = [];
+        this.keyframes = [];
+        this.saveOriginalState();
+        
+        document.getElementById('recordBtn').classList.add('recording');
+        document.getElementById('stopRecordBtn').disabled = false;
+        document.getElementById('recordingStatus').textContent = '录制中...';
+        document.getElementById('recordingStatus').classList.add('recording');
+        document.getElementById('recordInfo').textContent = '⏺ 录制中';
+        document.getElementById('recordInfo').classList.add('recording');
+    }
+    
+    stopRecording() {
+        this.isRecording = false;
+        
+        document.getElementById('recordBtn').classList.remove('recording');
+        document.getElementById('stopRecordBtn').disabled = true;
+        document.getElementById('recordingStatus').textContent = `录制完成: ${this.recordedFrames.length} 帧`;
+        document.getElementById('recordingStatus').classList.remove('recording');
+        document.getElementById('recordInfo').textContent = '';
+        document.getElementById('recordInfo').classList.remove('recording');
+        
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('playbackSlider').disabled = false;
+        document.getElementById('addKeyframeBtn').disabled = false;
+        document.getElementById('playbackSlider').max = this.recordedFrames.length - 1;
+        
+        this.updatePlaybackTime();
+    }
+    
+    recordFrame() {
+        const frame = {
+            timestamp: performance.now(),
+            objects: this.objects.map(obj => ({
+                position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
+                rotation: { x: obj.rotation.x, y: obj.rotation.y, z: obj.rotation.z },
+                velocity: { x: obj.userData.velocity.x, y: obj.userData.velocity.y, z: obj.userData.velocity.z },
+                pivotRotation: obj.userData.pivot ? obj.userData.pivot.rotation.z : null
+            }))
+        };
+        this.recordedFrames.push(frame);
+        document.getElementById('recordingStatus').textContent = `录制中: ${this.recordedFrames.length} 帧`;
+    }
+    
+    saveOriginalState() {
+        this.originalSceneState = this.objects.map(obj => ({
+            position: { x: obj.position.x, y: obj.position.y, z: obj.position.z },
+            rotation: { x: obj.rotation.x, y: obj.rotation.y, z: obj.rotation.z },
+            velocity: { x: obj.userData.velocity.x, y: obj.userData.velocity.y, z: obj.userData.velocity.z },
+            pivotRotation: obj.userData.pivot ? obj.userData.pivot.rotation.z : null
+        }));
+    }
+    
+    restoreOriginalState() {
+        if (!this.originalSceneState) return;
+        
+        this.objects.forEach((obj, i) => {
+            const state = this.originalSceneState[i];
+            if (!state) return;
+            
+            obj.position.set(state.position.x, state.position.y, state.position.z);
+            obj.rotation.set(state.rotation.x, state.rotation.y, state.rotation.z);
+            obj.userData.velocity.set(state.velocity.x, state.velocity.y, state.velocity.z);
+            
+            if (obj.userData.pivot && state.pivotRotation !== null) {
+                obj.userData.pivot.rotation.z = state.pivotRotation;
+            }
+        });
+    }
+    
+    startPlayback() {
+        if (this.recordedFrames.length === 0) return;
+        
+        this.isPlaying = true;
+        this.playbackStartTime = performance.now();
+        
+        document.getElementById('playBtn').disabled = true;
+        document.getElementById('pausePlaybackBtn').disabled = false;
+        document.getElementById('stopPlaybackBtn').disabled = false;
+    }
+    
+    pausePlayback() {
+        this.isPlaying = false;
+        
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('pausePlaybackBtn').disabled = true;
+    }
+    
+    stopPlayback() {
+        this.isPlaying = false;
+        this.playbackFrame = 0;
+        this.restoreOriginalState();
+        
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('pausePlaybackBtn').disabled = true;
+        document.getElementById('stopPlaybackBtn').disabled = true;
+        document.getElementById('playbackSlider').value = 0;
+        this.updatePlaybackTime();
+    }
+    
+    updatePlayback() {
+        if (!this.isPlaying || this.recordedFrames.length === 0) return;
+        
+        this.playbackFrame += this.playbackSpeed;
+        
+        if (this.playbackFrame >= this.recordedFrames.length - 1) {
+            this.stopPlayback();
+            return;
+        }
+        
+        this.applyFrame(Math.floor(this.playbackFrame));
+        document.getElementById('playbackSlider').value = Math.floor(this.playbackFrame);
+        this.updatePlaybackTime();
+    }
+    
+    applyFrame(frameIndex) {
+        if (frameIndex < 0 || frameIndex >= this.recordedFrames.length) return;
+        
+        const frame = this.recordedFrames[frameIndex];
+        
+        this.objects.forEach((obj, i) => {
+            const state = frame.objects[i];
+            if (!state) return;
+            
+            obj.position.set(state.position.x, state.position.y, state.position.z);
+            obj.rotation.set(state.rotation.x, state.rotation.y, state.rotation.z);
+            
+            if (obj.userData.pivot && state.pivotRotation !== null) {
+                obj.userData.pivot.rotation.z = state.pivotRotation;
+            }
+        });
+    }
+    
+    jumpToFrame(frameIndex) {
+        this.playbackFrame = frameIndex;
+        this.applyFrame(frameIndex);
+        this.updatePlaybackTime();
+    }
+    
+    updatePlaybackTime() {
+        const current = Math.floor(this.playbackFrame / 60);
+        const total = Math.floor(this.recordedFrames.length / 60);
+        const formatTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toString().padStart(2, '0')}`;
+        document.getElementById('playbackTime').textContent = `${formatTime(current)} / ${formatTime(total)}`;
+    }
+    
+    addKeyframe() {
+        const comment = prompt('输入关键帧注释:') || '关键帧';
+        
+        this.keyframes.push({
+            frame: Math.floor(this.playbackFrame),
+            comment: comment,
+            timestamp: Date.now()
+        });
+        
+        this.renderKeyframeList();
+    }
+    
+    deleteKeyframe(index) {
+        this.keyframes.splice(index, 1);
+        this.renderKeyframeList();
+    }
+    
+    jumpToKeyframe(index) {
+        const keyframe = this.keyframes[index];
+        this.jumpToFrame(keyframe.frame);
+    }
+    
+    renderKeyframeList() {
+        const container = document.getElementById('keyframeList');
+        container.innerHTML = '';
+        
+        if (this.keyframes.length === 0) {
+            container.innerHTML = '<div style="padding: 10px; text-align: center; color: #666; font-size: 12px;">暂无关键帧</div>';
+            return;
+        }
+        
+        this.keyframes.forEach((kf, i) => {
+            const item = document.createElement('div');
+            item.className = 'keyframe-item';
+            
+            const time = Math.floor(kf.frame / 60);
+            const timeStr = `${Math.floor(time / 60)}:${(time % 60).toString().padStart(2, '0')}`;
+            
+            item.innerHTML = `
+                <span class="time">${timeStr}</span>
+                <span class="comment">${kf.comment}</span>
+                <button class="jump" data-index="${i}">跳转</button>
+                <button class="delete" data-index="${i}">删除</button>
+            `;
+            container.appendChild(item);
+        });
+    }
+    
+    updateValueDisplays() {
+        const inputs = ['sizeX', 'sizeY', 'sizeZ', 'mass', 'velX', 'velY', 'velZ'];
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            const display = document.getElementById(id + 'Value');
+            if (el && display) display.textContent = el.value;
+        });
+    }
+    
     setupEventListeners() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-tab').classList.add('active');
+                this.removePreview();
+            });
+        });
+        
         document.getElementById('scene').addEventListener('change', (e) => {
             this.sceneType = e.target.value;
             this.createScene();
@@ -462,8 +769,54 @@ class PhysicsSimulator {
             e.target.classList.toggle('active');
         });
         
-        document.getElementById('addObjectBtn').addEventListener('click', () => {
-            this.addObject();
+        document.querySelectorAll('.geo-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.geo-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.selectedGeometry = btn.dataset.geo;
+            });
+        });
+        
+        ['sizeX', 'sizeY', 'sizeZ', 'mass', 'velX', 'velY', 'velZ'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => this.updateValueDisplays());
+        });
+        
+        document.getElementById('previewObjectBtn').addEventListener('click', () => this.previewCustomObject());
+        document.getElementById('saveTemplateBtn').addEventListener('click', () => this.saveTemplate());
+        document.getElementById('spawnCustomBtn').addEventListener('click', () => this.spawnCustomObject());
+        
+        document.getElementById('templateList').addEventListener('click', (e) => {
+            const id = parseInt(e.target.dataset.id);
+            if (e.target.classList.contains('spawn')) this.spawnTemplate(id);
+            if (e.target.classList.contains('load')) this.loadTemplate(id);
+            if (e.target.classList.contains('delete')) this.deleteTemplate(id);
+        });
+        
+        document.getElementById('recordBtn').addEventListener('click', () => this.startRecording());
+        document.getElementById('stopRecordBtn').addEventListener('click', () => this.stopRecording());
+        document.getElementById('playBtn').addEventListener('click', () => this.startPlayback());
+        document.getElementById('pausePlaybackBtn').addEventListener('click', () => this.pausePlayback());
+        document.getElementById('stopPlaybackBtn').addEventListener('click', () => this.stopPlayback());
+        
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.playbackSpeed = parseFloat(btn.dataset.speed);
+            });
+        });
+        
+        document.getElementById('playbackSlider').addEventListener('input', (e) => {
+            if (!this.recordedFrames.length) return;
+            this.jumpToFrame(parseInt(e.target.value));
+        });
+        
+        document.getElementById('addKeyframeBtn').addEventListener('click', () => this.addKeyframe());
+        
+        document.getElementById('keyframeList').addEventListener('click', (e) => {
+            const index = parseInt(e.target.dataset.index);
+            if (e.target.classList.contains('jump')) this.jumpToKeyframe(index);
+            if (e.target.classList.contains('delete')) this.deleteKeyframe(index);
         });
     }
     
@@ -495,6 +848,7 @@ class PhysicsSimulator {
         const deltaTime = this.clock.getDelta();
         
         this.updatePhysics(deltaTime);
+        this.updatePlayback();
         this.controls.update();
         this.updateFPS();
         
