@@ -20,6 +20,7 @@
                 <option value="collision">碰撞测试</option>
                 <option value="domino">多米诺骨牌</option>
                 <option value="pendulum">钟摆运动</option>
+                <option value="custom">自定义物体</option>
             </select>
         </div>
         
@@ -54,12 +55,219 @@
         <div class="control-group">
             <button id="addObjectBtn" class="btn">添加物体</button>
         </div>
+
+        <div class="control-group">
+            <button id="toggleTemplateBtn" class="btn btn-secondary">物体模板编辑器</button>
+        </div>
+
+        <div class="control-group">
+            <button id="toggleRecordBtn" class="btn btn-secondary">录制与回放</button>
+        </div>
+    </div>
+
+    <div id="templatePanel" class="side-panel hidden">
+        <div class="panel-header">
+            <h3>物体模板编辑器</h3>
+            <button id="closeTemplatePanel" class="close-btn">&times;</button>
+        </div>
+        
+        <div class="panel-content">
+            <div class="control-group">
+                <label>模板名称</label>
+                <input type="text" id="templateName" placeholder="输入模板名称">
+            </div>
+
+            <div class="control-group">
+                <label>几何体类型</label>
+                <select id="geometryType">
+                    <option value="sphere">球体</option>
+                    <option value="box">立方体</option>
+                    <option value="cylinder">圆柱体</option>
+                    <option value="cone">圆锥体</option>
+                    <option value="torus">圆环</option>
+                    <option value="combined">组合体</option>
+                </select>
+            </div>
+
+            <div id="geometryParams">
+                <div class="control-group">
+                    <label>尺寸 X</label>
+                    <input type="range" id="sizeX" min="0.5" max="5" step="0.1" value="1">
+                    <span id="sizeXValue">1</span>
+                </div>
+                <div class="control-group">
+                    <label>尺寸 Y</label>
+                    <input type="range" id="sizeY" min="0.5" max="5" step="0.1" value="1">
+                    <span id="sizeYValue">1</span>
+                </div>
+                <div class="control-group">
+                    <label>尺寸 Z</label>
+                    <input type="range" id="sizeZ" min="0.5" max="5" step="0.1" value="1">
+                    <span id="sizeZValue">1</span>
+                </div>
+            </div>
+
+            <div id="combinedGeometry" class="hidden">
+                <div class="control-group">
+                    <label>组合部件</label>
+                    <div id="partsList"></div>
+                    <button id="addPartBtn" class="btn btn-small">添加部件</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>材质颜色</label>
+                <input type="color" id="materialColor" value="#9c27b0">
+            </div>
+
+            <div class="control-group">
+                <label>材质类型</label>
+                <select id="materialType">
+                    <option value="standard">标准</option>
+                    <option value="metallic">金属</option>
+                    <option value="glass">玻璃</option>
+                    <option value="rubber">橡胶</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>质量 (kg)</label>
+                <input type="range" id="objectMass" min="0.1" max="100" step="0.1" value="1">
+                <span id="massValue">1</span>
+            </div>
+
+            <div class="control-group">
+                <label>初始速度 X</label>
+                <input type="range" id="velocityX" min="-20" max="20" step="0.5" value="0">
+                <span id="velocityXValue">0</span>
+            </div>
+
+            <div class="control-group">
+                <label>初始速度 Y</label>
+                <input type="range" id="velocityY" min="-20" max="20" step="0.5" value="0">
+                <span id="velocityYValue">0</span>
+            </div>
+
+            <div class="control-group">
+                <label>初始速度 Z</label>
+                <input type="range" id="velocityZ" min="-20" max="20" step="0.5" value="0">
+                <span id="velocityZValue">0</span>
+            </div>
+
+            <div class="control-group">
+                <button id="previewTemplateBtn" class="btn btn-secondary">预览</button>
+                <button id="saveTemplateBtn" class="btn">保存模板</button>
+            </div>
+
+            <div class="control-group">
+                <label>已保存模板</label>
+                <select id="savedTemplates">
+                    <option value="">-- 选择模板 --</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <button id="loadTemplateBtn" class="btn btn-secondary">加载模板</button>
+                <button id="deleteTemplateBtn" class="btn btn-danger">删除模板</button>
+            </div>
+
+            <div class="control-group">
+                <button id="addCustomObjectBtn" class="btn">添加到场景</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recordPanel" class="side-panel hidden">
+        <div class="panel-header">
+            <h3>录制与回放</h3>
+            <button id="closeRecordPanel" class="close-btn">&times;</button>
+        </div>
+        
+        <div class="panel-content">
+            <div class="control-group">
+                <button id="startRecordBtn" class="btn">开始录制</button>
+                <button id="stopRecordBtn" class="btn btn-danger hidden">停止录制</button>
+            </div>
+
+            <div class="control-group">
+                <label>录制状态</label>
+                <div id="recordStatus">未录制</div>
+            </div>
+
+            <div class="control-group">
+                <label>录制时长</label>
+                <div id="recordDuration">00:00.000</div>
+            </div>
+
+            <div class="control-group">
+                <label>已录制片段</label>
+                <select id="recordedClips">
+                    <option value="">-- 选择片段 --</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <button id="playClipBtn" class="btn">播放</button>
+                <button id="deleteClipBtn" class="btn btn-danger">删除片段</button>
+            </div>
+
+            <div id="playbackControls" class="hidden">
+                <div class="control-group">
+                    <label>播放进度</label>
+                    <input type="range" id="playbackProgress" min="0" max="100" value="0">
+                </div>
+
+                <div class="control-group playback-buttons">
+                    <button id="rewindBtn" class="btn btn-small">⏪</button>
+                    <button id="playPauseBtn" class="btn btn-small">⏸</button>
+                    <button id="forwardBtn" class="btn btn-small">⏩</button>
+                </div>
+
+                <div class="control-group">
+                    <label>播放速度</label>
+                    <select id="playbackSpeed">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="2">2x</option>
+                        <option value="4">4x</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>当前时间</label>
+                    <div id="currentTime">00:00.000</div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>关键帧</label>
+                <div id="keyframesList"></div>
+            </div>
+
+            <div class="control-group">
+                <input type="text" id="keyframeNote" placeholder="关键帧注释">
+                <button id="addKeyframeBtn" class="btn btn-small">添加关键帧</button>
+            </div>
+
+            <div class="control-group">
+                <button id="exportClipBtn" class="btn btn-secondary">导出片段</button>
+                <button id="importClipBtn" class="btn btn-secondary">导入片段</button>
+                <input type="file" id="importClipFile" accept=".json" class="hidden">
+            </div>
+        </div>
+    </div>
+
+    <div id="keyframeMarker" class="hidden">
+        <span class="marker-time"></span>
+        <span class="marker-note"></span>
     </div>
     
     <div id="info">
         <span id="objectInfo">物体: 0</span>
         <span id="collisionInfo">碰撞: 0</span>
         <span id="fps">FPS: 0</span>
+        <span id="recordIndicator" class="hidden">● 录制中</span>
     </div>
     
     <script type="module" src="src/main.js"></script>
