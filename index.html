@@ -54,6 +54,210 @@
         <div class="control-group">
             <button id="addObjectBtn" class="btn">添加物体</button>
         </div>
+        
+        <hr class="divider">
+        
+        <!-- 自定义物体模板 -->
+        <div class="control-section">
+            <h3>自定义物体</h3>
+            <div class="control-group">
+                <label>选择模板</label>
+                <select id="templateSelector">
+                    <option value="">选择模板...</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <button id="createCustomBtn" class="btn btn-secondary">创建新模板</button>
+            </div>
+        </div>
+        
+        <hr class="divider">
+        
+        <!-- 录制与回放 -->
+        <div class="control-section">
+            <h3>录制与回放</h3>
+            <div class="control-group recording-controls">
+                <button id="recordBtn" class="btn btn-record">开始录制</button>
+                <button id="keyframeBtn" class="btn btn-keyframe" disabled>添加关键帧</button>
+            </div>
+            <div id="recordingStatus" class="recording-status" style="display: none;">
+                <div class="recording-indicator">● 录制中</div>
+                <div class="recording-progress-bar">
+                    <div id="recordingProgress" class="recording-progress"></div>
+                </div>
+            </div>
+            
+            <div class="control-group replay-controls">
+                <button id="replayBtn" class="btn btn-replay">开始回放</button>
+                <button id="replayPlayBtn" class="btn" disabled>暂停</button>
+                <button id="replayStopBtn" class="btn" disabled>停止</button>
+            </div>
+            
+            <div class="control-group">
+                <label>回放速度</label>
+                <select id="replaySpeed">
+                    <option value="0.25">0.25x 慢放</option>
+                    <option value="0.5">0.5x 慢放</option>
+                    <option value="1" selected>1x 正常</option>
+                    <option value="2">2x 快进</option>
+                    <option value="4">4x 快进</option>
+                </select>
+            </div>
+            
+            <div id="replayTimeline" class="replay-timeline" style="display: none;">
+                <div class="timeline-track">
+                    <div id="replayProgress" class="timeline-progress"></div>
+                </div>
+                <div id="replayTime" class="replay-time">0.00s / 0.00s</div>
+            </div>
+            
+            <div class="control-group import-export">
+                <button id="exportRecordingBtn" class="btn btn-small">导出录制</button>
+                <button id="importRecordingBtn" class="btn btn-small">导入录制</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </div>
+    
+    <!-- 自定义物体创建面板 -->
+    <div id="customObjectPanel" class="modal-panel" style="display: none;">
+        <div class="modal-content">
+            <h3>创建自定义物体模板</h3>
+            
+            <div class="panel-section">
+                <h4>添加几何体部件</h4>
+                <div class="control-group">
+                    <label>部件类型</label>
+                    <select id="partType">
+                        <option value="box">立方体</option>
+                        <option value="sphere">球体</option>
+                        <option value="cylinder">圆柱体</option>
+                        <option value="cone">圆锥体</option>
+                    </select>
+                </div>
+                
+                <!-- 立方体参数 -->
+                <div id="boxParams" class="part-params">
+                    <div class="input-row">
+                        <label>尺寸 X:</label>
+                        <input type="number" id="boxSizeX" value="1" step="0.1" min="0.1">
+                    </div>
+                    <div class="input-row">
+                        <label>尺寸 Y:</label>
+                        <input type="number" id="boxSizeY" value="1" step="0.1" min="0.1">
+                    </div>
+                    <div class="input-row">
+                        <label>尺寸 Z:</label>
+                        <input type="number" id="boxSizeZ" value="1" step="0.1" min="0.1">
+                    </div>
+                </div>
+                
+                <!-- 球体参数 -->
+                <div id="sphereParams" class="part-params" style="display: none;">
+                    <div class="input-row">
+                        <label>半径:</label>
+                        <input type="number" id="sphereRadius" value="0.5" step="0.1" min="0.1">
+                    </div>
+                </div>
+                
+                <!-- 圆柱体参数 -->
+                <div id="cylinderParams" class="part-params" style="display: none;">
+                    <div class="input-row">
+                        <label>顶部半径:</label>
+                        <input type="number" id="cylRadiusTop" value="0.5" step="0.1" min="0.1">
+                    </div>
+                    <div class="input-row">
+                        <label>底部半径:</label>
+                        <input type="number" id="cylRadiusBottom" value="0.5" step="0.1" min="0.1">
+                    </div>
+                    <div class="input-row">
+                        <label>高度:</label>
+                        <input type="number" id="cylHeight" value="1" step="0.1" min="0.1">
+                    </div>
+                </div>
+                
+                <!-- 圆锥体参数 -->
+                <div id="coneParams" class="part-params" style="display: none;">
+                    <div class="input-row">
+                        <label>半径:</label>
+                        <input type="number" id="coneRadius" value="0.5" step="0.1" min="0.1">
+                    </div>
+                    <div class="input-row">
+                        <label>高度:</label>
+                        <input type="number" id="coneHeight" value="1" step="0.1" min="0.1">
+                    </div>
+                </div>
+                
+                <div class="input-row">
+                    <label>位置 X:</label>
+                    <input type="number" id="partPosX" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>位置 Y:</label>
+                    <input type="number" id="partPosY" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>位置 Z:</label>
+                    <input type="number" id="partPosZ" value="0" step="0.1">
+                </div>
+                
+                <button id="addPartBtn" class="btn btn-small">添加部件</button>
+            </div>
+            
+            <div class="panel-section">
+                <h4>部件列表</h4>
+                <div id="partList" class="part-list"></div>
+            </div>
+            
+            <div class="panel-section">
+                <h4>模板属性</h4>
+                <div class="input-row">
+                    <label>模板名称:</label>
+                    <input type="text" id="templateName" placeholder="输入模板名称">
+                </div>
+                <div class="input-row">
+                    <label>质量:</label>
+                    <input type="number" id="templateMass" value="1" step="0.1" min="0.1">
+                </div>
+                <div class="input-row">
+                    <label>颜色:</label>
+                    <input type="color" id="templateColor" value="#9c27b0">
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <h4>初始速度</h4>
+                <div class="input-row">
+                    <label>线速度 X:</label>
+                    <input type="number" id="initVelX" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>线速度 Y:</label>
+                    <input type="number" id="initVelY" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>线速度 Z:</label>
+                    <input type="number" id="initVelZ" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>角速度 X:</label>
+                    <input type="number" id="initAngVelX" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>角速度 Y:</label>
+                    <input type="number" id="initAngVelY" value="0" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>角速度 Z:</label>
+                    <input type="number" id="initAngVelZ" value="0" step="0.1">
+                </div>
+            </div>
+            
+            <div class="panel-actions">
+                <button id="saveTemplateBtn" class="btn">保存模板</button>
+                <button id="cancelCustomBtn" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
     </div>
     
     <div id="info">

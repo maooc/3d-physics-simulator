@@ -22,20 +22,44 @@ body {
     position: fixed;
     top: 20px;
     left: 20px;
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.85);
     padding: 20px;
     border-radius: 10px;
     color: #fff;
     z-index: 100;
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    max-width: 280px;
+    max-width: 300px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#controls::-webkit-scrollbar {
+    width: 6px;
+}
+
+#controls::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+#controls::-webkit-scrollbar-thumb {
+    background: rgba(156, 39, 176, 0.5);
+    border-radius: 3px;
 }
 
 #controls h2 {
     margin-bottom: 10px;
     font-size: 18px;
     color: #9c27b0;
+}
+
+#controls h3 {
+    margin: 15px 0 10px 0;
+    font-size: 14px;
+    color: #00bcd4;
+    border-bottom: 1px solid rgba(0, 188, 212, 0.3);
+    padding-bottom: 5px;
 }
 
 #controls p {
@@ -76,6 +100,56 @@ body {
     background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
 }
 
+.btn-secondary {
+    background: linear-gradient(135deg, #607d8b 0%, #455a64 100%);
+}
+
+.btn-secondary:hover {
+    box-shadow: 0 5px 20px rgba(96, 125, 139, 0.4);
+}
+
+.btn-record {
+    background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+}
+
+.btn-record:hover {
+    box-shadow: 0 5px 20px rgba(244, 67, 54, 0.4);
+}
+
+.btn-record.recording {
+    background: linear-gradient(135deg, #ff5722 0%, #e64a19 100%);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+.btn-keyframe {
+    background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+}
+
+.btn-keyframe:hover {
+    box-shadow: 0 5px 20px rgba(255, 152, 0, 0.4);
+}
+
+.btn-replay {
+    background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+}
+
+.btn-replay:hover {
+    box-shadow: 0 5px 20px rgba(33, 150, 243, 0.4);
+}
+
+.btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+    width: auto;
+    display: inline-block;
+    margin-right: 5px;
+}
+
 select {
     width: 100%;
     padding: 8px;
@@ -96,6 +170,242 @@ input[type="range"] {
     margin-top: 5px;
 }
 
+input[type="number"],
+input[type="text"],
+input[type="color"] {
+    width: 100%;
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 13px;
+}
+
+input[type="color"] {
+    height: 35px;
+    cursor: pointer;
+}
+
+.divider {
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    margin: 15px 0;
+}
+
+/* 录制控制 */
+.recording-controls {
+    display: flex;
+    gap: 5px;
+}
+
+.recording-controls .btn {
+    flex: 1;
+}
+
+.recording-status {
+    background: rgba(244, 67, 54, 0.1);
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.recording-indicator {
+    color: #f44336;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.recording-progress-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.recording-progress {
+    height: 100%;
+    background: linear-gradient(90deg, #f44336, #ff5722);
+    width: 0%;
+    transition: width 0.3s;
+    font-size: 10px;
+    text-align: center;
+    line-height: 8px;
+    color: white;
+}
+
+/* 回放控制 */
+.replay-controls {
+    display: flex;
+    gap: 5px;
+}
+
+.replay-controls .btn {
+    flex: 1;
+    padding: 8px;
+    font-size: 12px;
+}
+
+.replay-timeline {
+    background: rgba(33, 150, 243, 0.1);
+    border: 1px solid rgba(33, 150, 243, 0.3);
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.timeline-track {
+    height: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+}
+
+.timeline-progress {
+    height: 100%;
+    background: linear-gradient(90deg, #2196f3, #03a9f4);
+    width: 0%;
+    transition: width 0.1s;
+}
+
+.keyframe-marker {
+    position: absolute;
+    top: 0;
+    width: 4px;
+    height: 100%;
+    background: #ff9800;
+    cursor: pointer;
+}
+
+.replay-time {
+    text-align: center;
+    font-size: 11px;
+    color: #2196f3;
+    margin-top: 5px;
+}
+
+.import-export {
+    display: flex;
+    gap: 5px;
+}
+
+.import-export .btn {
+    flex: 1;
+}
+
+/* 模态面板 */
+.modal-panel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 1px solid rgba(156, 39, 176, 0.3);
+    border-radius: 15px;
+    padding: 25px;
+    max-width: 450px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal-content h3 {
+    color: #9c27b0;
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 18px;
+}
+
+.modal-content h4 {
+    color: #00bcd4;
+    margin: 15px 0 10px 0;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(0, 188, 212, 0.2);
+    padding-bottom: 5px;
+}
+
+.panel-section {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+}
+
+.input-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.input-row label {
+    width: 80px;
+    font-size: 12px;
+    color: #ccc;
+}
+
+.input-row input {
+    flex: 1;
+}
+
+.part-params {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+.part-list {
+    max-height: 120px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.part-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px;
+    margin-bottom: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.part-item button {
+    background: #f44336;
+    border: none;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.panel-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.panel-actions .btn {
+    flex: 1;
+}
+
 #info {
     position: fixed;
     top: 20px;
@@ -112,4 +422,17 @@ input[type="range"] {
 
 #objectInfo, #collisionInfo, #fps {
     color: #9c27b0;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    #controls {
+        max-width: 250px;
+        padding: 15px;
+    }
+    
+    .modal-content {
+        max-width: 90%;
+        margin: 20px;
+    }
 }
