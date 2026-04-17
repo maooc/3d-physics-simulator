@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D物理模拟器</title>
+    <link rel="stylesheet" href="src/main.css">
+</head>
+<body>
+    <div id="container"></div>
+    
+    <div id="controls">
+        <h2>3D物理模拟器</h2>
+        <p>刚体物理与碰撞检测</p>
+        
+        <div class="control-group">
+            <label>模拟场景</label>
+            <select id="scene">
+                <option value="falling">自由落体</option>
+                <option value="collision">碰撞测试</option>
+                <option value="domino">多米诺骨牌</option>
+                <option value="pendulum">钟摆运动</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>重力强度</label>
+            <input type="range" id="gravity" min="0" max="50" step="1" value="20">
+        </div>
+        
+        <div class="control-group">
+            <label>弹性系数</label>
+            <input type="range" id="bounce" min="0" max="1" step="0.05" value="0.7">
+        </div>
+        
+        <div class="control-group">
+            <label>摩擦系数</label>
+            <input type="range" id="friction" min="0" max="1" step="0.05" value="0.3">
+        </div>
+        
+        <div class="control-group">
+            <label>物体数量</label>
+            <input type="range" id="objectCount" min="5" max="50" step="1" value="20">
+        </div>
+        
+        <div class="control-group">
+            <button id="resetBtn" class="btn">重置场景</button>
+        </div>
+        
+        <div class="control-group">
+            <button id="pauseBtn" class="btn active">暂停/继续</button>
+        </div>
+        
+        <div class="control-group">
+            <button id="addObjectBtn" class="btn">添加物体</button>
+        </div>
+    </div>
+    
+    <div id="info">
+        <span id="objectInfo">物体: 0</span>
+        <span id="collisionInfo">碰撞: 0</span>
+        <span id="fps">FPS: 0</span>
+    </div>
+    
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
